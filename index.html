@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ledger — Expense Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B3D2E;
+    --bg-deep:#082A20;
+    --paper:#F6F1E4;
+    --gold:#D4AF37;
+    --gold-dim:#8C7327;
+    --sage:#8FBF9F;
+    --coral:#E2725B;
+    --ink:#1B2E24;
+    --line: rgba(246,241,228,0.14);
+    --cat-food:#E2A73B;
+    --cat-transport:#5EA8C7;
+    --cat-bills:#C9793F;
+    --cat-shopping:#B98FD1;
+    --cat-salary:#8FBF9F;
+    --cat-other:#A6A6A6;
+    --cat-custom:#D4AF37;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(212,175,55,0.08), transparent 40%),
+      var(--bg-deep);
+    font-family:'JetBrains Mono', monospace;
+    color:var(--paper);
+    display:flex;
+    justify-content:center;
+    padding:48px 20px;
+  }
+  .app{ width:100%; max-width:480px; }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin:0 0 4px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:32px;
+    margin:0 0 4px;
+    color:var(--paper);
+  }
+  .subtitle{
+    font-size:12px;
+    color:rgba(246,241,228,0.55);
+    margin:0 0 28px;
+  }
+ 
+  /* Passbook balance card */
+  .passbook{
+    position:relative;
+    background: linear-gradient(160deg, #0F4A38, #0A3327);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px 26px 22px;
+    margin-bottom:22px;
+    box-shadow: 0 20px 40px -20px rgba(0,0,0,0.6);
+  }
+  .passbook::before{
+    content:"";
+    position:absolute;
+    left:0; top:14px; bottom:14px;
+    width:3px;
+    background: repeating-linear-gradient(to bottom, var(--gold) 0 6px, transparent 6px 12px);
+    opacity:.7;
+    border-radius:2px;
+  }
+  .balance-label{
+    font-family:'Fraunces', serif;
+    font-size:13px;
+    letter-spacing:.08em;
+    color:var(--sage);
+    text-transform:uppercase;
+    margin:0 0 6px;
+  }
+  .balance-amount{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:44px;
+    color:var(--gold);
+    margin:0 0 20px;
+    line-height:1;
+  }
+  .split{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+  }
+  .split div{
+    background: rgba(246,241,228,0.05);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+  }
+  .split .k{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; margin-bottom:4px;}
+  .split .v{ font-size:16px; font-weight:700; }
+  .in .v{ color:var(--sage); }
+  .out .v{ color:var(--coral); }
+ 
+  /* Entry form */
+  .form-card{
+    background: rgba(246,241,228,0.04);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:22px;
+    transition: border-color .35s ease, box-shadow .35s ease, transform .35s ease;
+  }
+  .form-card:focus-within{
+    border-color: var(--gold-dim);
+    box-shadow: 0 12px 30px -18px rgba(212,175,55,0.35);
+    transform: translateY(-2px);
+  }
+  .row{ display:flex; gap:10px; margin-bottom:10px; }
+  input, select{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    background: var(--bg-deep);
+    border:1px solid var(--line);
+    color:var(--paper);
+    border-radius:8px;
+    padding:11px 12px;
+    outline:none;
+    width:100%;
+    transition: border-color .25s ease, box-shadow .25s ease, transform .15s ease;
+  }
+  input::placeholder{ color:rgba(246,241,228,0.35); }
+  input:focus, select:focus{
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(212,175,55,0.12);
+    transform: translateY(-1px);
+  }
+  select{ appearance:none; cursor:pointer; }
+ 
+  /* Type select — colors on selection */
+  #typeInput{ font-weight:700; transition: border-color .25s ease, background .25s ease, color .25s ease, box-shadow .25s ease; }
+  #typeInput.type-income{
+    border-color: var(--sage);
+    background: rgba(143,191,159,0.14);
+    color: var(--sage);
+    box-shadow: 0 0 0 3px rgba(143,191,159,0.1);
+  }
+  #typeInput.type-expense{
+    border-color: var(--coral);
+    background: rgba(226,114,91,0.14);
+    color: var(--coral);
+    box-shadow: 0 0 0 3px rgba(226,114,91,0.1);
+  }
+ 
+  /* Category select — colors on selection */
+  #catInput{ font-weight:700; transition: border-color .25s ease, background .25s ease, color .25s ease, box-shadow .25s ease; }
+ 
+  .custom-cat-wrap{
+    max-height:0;
+    opacity:0;
+    overflow:hidden;
+    transition: max-height .3s ease, opacity .25s ease, margin .3s ease;
+  }
+  .custom-cat-wrap.open{
+    max-height:60px;
+    opacity:1;
+    margin-bottom:10px;
+  }
+  .add-btn{
+    position:relative;
+    overflow:hidden;
+    width:100%;
+    margin-top:2px;
+    background: linear-gradient(180deg, var(--gold), var(--gold-dim));
+    color: var(--ink);
+    border:none;
+    border-radius:8px;
+    padding:13px;
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:.04em;
+    cursor:pointer;
+    transition: transform .15s cubic-bezier(.34,1.56,.64,1), filter .15s ease, box-shadow .25s ease;
+  }
+  .add-btn:hover{ filter:brightness(1.08); transform:translateY(-2px); box-shadow: 0 10px 22px -12px rgba(212,175,55,0.5); }
+  .add-btn:active{ transform:translateY(0) scale(.97); }
+  .add-btn.success{ animation: btnSuccess .45s ease; }
+  @keyframes btnSuccess{
+    0%{ transform:scale(1); }
+    35%{ transform:scale(.95); filter:brightness(1.2); }
+    65%{ transform:scale(1.03); }
+    100%{ transform:scale(1); }
+  }
+  .ripple{
+    position:absolute;
+    border-radius:50%;
+    background: rgba(27,46,36,0.35);
+    transform: scale(0);
+    animation: rippleOut .55s ease-out forwards;
+    pointer-events:none;
+  }
+  @keyframes rippleOut{
+    to{ transform:scale(3.2); opacity:0; }
+  }
+ 
+  /* Entries */
+  .entries-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom:10px;
+  }
+  .entries-head h2{
+    font-family:'Fraunces', serif;
+    font-size:16px;
+    margin:0;
+    color:var(--paper);
+  }
+  .clear-all{
+    background:none; border:none; cursor:pointer;
+    color: var(--coral);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    opacity:.8;
+  }
+  .clear-all:hover{ opacity:1; text-decoration:underline; }
+ 
+  .entry{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background: rgba(246,241,228,0.03);
+    border:1px solid var(--line);
+    border-left:3px solid var(--gold-dim);
+    border-radius:8px;
+    padding:12px 14px;
+    margin-bottom:8px;
+    transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease,
+                border-color .25s ease, background .25s ease,
+                opacity .3s ease, max-height .3s ease, margin .3s ease, padding .3s ease;
+    max-height:80px;
+    overflow:hidden;
+  }
+  .entry.income{ border-left-color: var(--sage); }
+  .entry.expense{ border-left-color: var(--coral); }
+ 
+  .entry:hover{
+    transform: translateX(4px) scale(1.015);
+    background: rgba(246,241,228,0.06);
+    box-shadow: 0 10px 24px -16px rgba(0,0,0,0.55);
+  }
+  .entry.income:hover{ border-color: var(--sage); }
+  .entry.expense:hover{ border-color: var(--coral); }
+ 
+  .entry-enter{ animation: entryIn .38s cubic-bezier(.22,1,.36,1); }
+  @keyframes entryIn{
+    0%{ opacity:0; transform: translateY(-10px) scale(.96); }
+    60%{ opacity:1; transform: translateY(2px) scale(1.01); }
+    100%{ opacity:1; transform: translateY(0) scale(1); }
+  }
+  .entry-exit{
+    opacity:0 !important;
+    transform: translateX(30px) scale(.9) !important;
+    max-height:0 !important;
+    margin-bottom:0 !important;
+    padding-top:0 !important;
+    padding-bottom:0 !important;
+    border-width:0 !important;
+  }
+ 
+  .entry-info .name{ font-size:13px; font-weight:700; color:var(--paper); transition: color .2s ease; }
+  .entry-info .cat{
+    font-size:10px; color:rgba(246,241,228,0.6); text-transform:uppercase; letter-spacing:.05em; margin-top:3px;
+    display:flex; align-items:center; gap:5px;
+  }
+  .cat-dot{
+    width:6px; height:6px; border-radius:50%; flex-shrink:0;
+    box-shadow: 0 0 6px currentColor;
+  }
+  .entry-right{ display:flex; align-items:center; gap:12px; }
+  .entry-amt{
+    font-size:14px; font-weight:700;
+    display:inline-block;
+    transition: transform .2s cubic-bezier(.34,1.56,.64,1), text-shadow .2s ease;
+  }
+  .entry.income .entry-amt{ color:var(--sage); }
+  .entry.expense .entry-amt{ color:var(--coral); }
+  .entry:hover .entry-amt{ transform: scale(1.12); }
+  .entry.income:hover .entry-amt{ text-shadow: 0 0 14px rgba(143,191,159,0.55); }
+  .entry.expense:hover .entry-amt{ text-shadow: 0 0 14px rgba(226,114,91,0.55); }
+  .entry-amt.bump{ animation: amtBump .35s ease; }
+  @keyframes amtBump{
+    0%{ transform:scale(1); }
+    40%{ transform:scale(1.25); }
+    100%{ transform:scale(1); }
+  }
+ 
+  .del-btn{
+    background:none; border:none; color:rgba(246,241,228,0.4);
+    cursor:pointer; font-size:15px; line-height:1; padding:2px;
+    transition: color .2s ease, transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .del-btn:hover{ color:var(--coral); transform: rotate(90deg) scale(1.15); }
+ 
+  .empty{
+    text-align:center; padding:30px 10px;
+    color:rgba(246,241,228,0.4);
+    font-size:12px;
+    border:1px dashed var(--line);
+    border-radius:10px;
+  }
+ 
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--gold-dim); border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <p class="eyebrow">Passbook No. 001</p>
+  <h1>Ledger</h1>
+  <p class="subtitle">DOM · Arrays · localStorage practice project</p>
+ 
+  <div class="passbook">
+    <p class="balance-label">Current Balance</p>
+    <p class="balance-amount" id="balance">₹0.00</p>
+    <div class="split">
+      <div class="in">
+        <div class="k">Income</div>
+        <div class="v" id="totalIncome">₹0.00</div>
+      </div>
+      <div class="out">
+        <div class="k">Expense</div>
+        <div class="v" id="totalExpense">₹0.00</div>
+      </div>
+    </div>
+  </div>
+ 
+  <div class="form-card">
+    <div class="row">
+      <input type="text" id="descInput" placeholder="e.g. Groceries">
+      <input type="number" id="amountInput" placeholder="Amount" min="0" step="0.01">
+    </div>
+    <div class="row">
+      <select id="typeInput">
+        <option value="income">Income</option>
+        <option value="expense" selected>Expense</option>
+      </select>
+      <select id="catInput">
+        <option>Food</option>
+        <option>Transport</option>
+        <option>Bills</option>
+        <option>Shopping</option>
+        <option>Salary</option>
+        <option>Other</option>
+        <option value="Custom">+ Write your own…</option>
+      </select>
+    </div>
+    <div class="custom-cat-wrap" id="customCatWrap">
+      <input type="text" id="customCatInput" placeholder="Type a category name">
+    </div>
+    <button class="add-btn" id="addBtn">+ Add Entry</button>
+  </div>
+ 
+  <div class="entries-head">
+    <h2>Recent Entries</h2>
+    <button class="clear-all" id="clearAll">Clear All</button>
+  </div>
+  <div id="entriesList"></div>
+</div>
+ 
+<script>
+  const STORAGE_KEY = 'ledger_entries';
+  let entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+ 
+  const balanceEl = document.getElementById('balance');
+  const totalIncomeEl = document.getElementById('totalIncome');
+  const totalExpenseEl = document.getElementById('totalExpense');
+  const entriesList = document.getElementById('entriesList');
+  const descInput = document.getElementById('descInput');
+  const amountInput = document.getElementById('amountInput');
+  const typeInput = document.getElementById('typeInput');
+  const catInput = document.getElementById('catInput');
+  const customCatWrap = document.getElementById('customCatWrap');
+  const customCatInput = document.getElementById('customCatInput');
+ 
+  const categoryColors = {
+    food: 'var(--cat-food)',
+    transport: 'var(--cat-transport)',
+    bills: 'var(--cat-bills)',
+    shopping: 'var(--cat-shopping)',
+    salary: 'var(--cat-salary)',
+    other: 'var(--cat-other)'
+  };
+ 
+  function colorFor(category){
+    return categoryColors[(category || '').toLowerCase()] || 'var(--cat-custom)';
+  }
+ 
+  function updateTypeColor(){
+    typeInput.classList.toggle('type-income', typeInput.value === 'income');
+    typeInput.classList.toggle('type-expense', typeInput.value === 'expense');
+  }
+ 
+  function updateCatColor(){
+    const color = catInput.value === 'Custom' ? 'var(--cat-custom)' : colorFor(catInput.value);
+    catInput.style.borderColor = color;
+    catInput.style.color = color;
+    catInput.style.background = 'color-mix(in srgb, ' + color + ' 14%, var(--bg-deep))';
+  }
+ 
+  typeInput.addEventListener('change', updateTypeColor);
+  catInput.addEventListener('change', () => {
+    updateCatColor();
+    const isCustom = catInput.value === 'Custom';
+    customCatWrap.classList.toggle('open', isCustom);
+    if(isCustom) customCatInput.focus();
+  });
+  updateTypeColor();
+  updateCatColor();
+ 
+  function formatMoney(n){
+    return '₹' + Number(n).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+ 
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }
+ 
+  let lastAddedId = null;
+ 
+  function render(){
+    const income = entries.filter(e => e.type === 'income').reduce((s,e) => s + e.amount, 0);
+    const expense = entries.filter(e => e.type === 'expense').reduce((s,e) => s + e.amount, 0);
+ 
+    balanceEl.textContent = formatMoney(income - expense);
+    totalIncomeEl.textContent = formatMoney(income);
+    totalExpenseEl.textContent = formatMoney(expense);
+ 
+    if(entries.length === 0){
+      entriesList.innerHTML = '<div class="empty">No entries yet. Add your first one above.</div>';
+      return;
+    }
+ 
+    entriesList.innerHTML = entries.slice().reverse().map(e => `
+      <div class="entry ${e.type}${e.id === lastAddedId ? ' entry-enter' : ''}" data-id="${e.id}">
+        <div class="entry-info">
+          <div class="name">${e.desc}</div>
+          <div class="cat"><span class="cat-dot" style="background:${colorFor(e.category)}; color:${colorFor(e.category)}"></span>${e.category}</div>
+        </div>
+        <div class="entry-right">
+          <div class="entry-amt${e.id === lastAddedId ? ' bump' : ''}">${e.type === 'income' ? '+' : '-'} ${formatMoney(e.amount)}</div>
+          <button class="del-btn" data-id="${e.id}">✕</button>
+        </div>
+      </div>
+    `).join('');
+ 
+    lastAddedId = null;
+  }
+ 
+  function addEntry(){
+    const desc = descInput.value.trim();
+    const amount = parseFloat(amountInput.value);
+    const type = typeInput.value;
+    const isCustomCat = catInput.value === 'Custom';
+    const category = isCustomCat ? customCatInput.value.trim() : catInput.value;
+ 
+    if(!desc || isNaN(amount) || amount <= 0){
+      amountInput.style.borderColor = 'var(--coral)';
+      setTimeout(() => amountInput.style.borderColor = '', 800);
+      return;
+    }
+    if(isCustomCat && !category){
+      customCatInput.style.borderColor = 'var(--coral)';
+      customCatInput.focus();
+      setTimeout(() => customCatInput.style.borderColor = '', 800);
+      return;
+    }
+ 
+    const newEntry = { id: Date.now(), desc, amount, type, category };
+    entries.push(newEntry);
+    lastAddedId = newEntry.id;
+    save();
+    render();
+    playAddButtonAnimation();
+ 
+    descInput.value = '';
+    amountInput.value = '';
+    customCatInput.value = '';
+    descInput.focus();
+  }
+ 
+  function playAddButtonAnimation(){
+    addBtn.classList.remove('success');
+    void addBtn.offsetWidth; // restart animation
+    addBtn.classList.add('success');
+ 
+    const circle = document.createElement('span');
+    const size = Math.max(addBtn.clientWidth, addBtn.clientHeight);
+    circle.className = 'ripple';
+    circle.style.width = circle.style.height = size + 'px';
+    circle.style.left = (addBtn.clientWidth / 2 - size / 2) + 'px';
+    circle.style.top = (addBtn.clientHeight / 2 - size / 2) + 'px';
+    addBtn.appendChild(circle);
+    circle.addEventListener('animationend', () => circle.remove());
+  }
+ 
+  entriesList.addEventListener('click', (e) => {
+    if(e.target.classList.contains('del-btn')){
+      const id = Number(e.target.dataset.id);
+      const el = e.target.closest('.entry');
+      if(el){
+        el.classList.add('entry-exit');
+        el.addEventListener('transitionend', function handler(ev){
+          if(ev.propertyName !== 'max-height') return;
+          el.removeEventListener('transitionend', handler);
+          entries = entries.filter(en => en.id !== id);
+          save();
+          render();
+        });
+      } else {
+        entries = entries.filter(en => en.id !== id);
+        save();
+        render();
+      }
+    }
+  });
+ 
+  const addBtn = document.getElementById('addBtn');
+  addBtn.addEventListener('click', addEntry);
+  amountInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') addEntry(); });
+  descInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') addEntry(); });
+ 
+  const clearBtn = document.getElementById('clearAll');
+  let confirmPending = false;
+  let confirmTimeout;
+ 
+  clearBtn.addEventListener('click', () => {
+    if(entries.length === 0) return;
+ 
+    if(!confirmPending){
+      confirmPending = true;
+      clearBtn.textContent = 'Confirm clear?';
+      clearBtn.style.color = 'var(--gold)';
+      confirmTimeout = setTimeout(() => {
+        confirmPending = false;
+        clearBtn.textContent = 'Clear All';
+        clearBtn.style.color = '';
+      }, 3000);
+      return;
+    }
+ 
+    clearTimeout(confirmTimeout);
+    confirmPending = false;
+    clearBtn.textContent = 'Clear All';
+    clearBtn.style.color = '';
+    entries = [];
+    save();
+    render();
+  });
+ 
+  render();
+</script>
+</body>
+</html>
