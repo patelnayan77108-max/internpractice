@@ -1,4 +1,4 @@
-# # Ledger Expense Tracker
+# # Ledger - Expense Tracker
 
 A modern Expense Tracker built using HTML, CSS, and JavaScript.
 
